@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我的待办清单</title>
+<style>
+  :root {
+    --blue: #4a90e2;
+    --blue-dark: #357abd;
+    --card: #ffffff;
+    --text: #2c3e50;
+    --muted: #8aa0b8;
+    --done: #b8c4d0;
+    --danger: #e74c3c;
+    --high: #e74c3c;
+    --medium: #f39c12;
+    --low: #27ae60;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(135deg, #eaf1ff 0%, #f3e9ff 100%);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 40px 16px;
+  }
+  .app {
+    width: 100%;
+    max-width: 520px;
+    background: var(--card);
+    border-radius: 20px;
+    box-shadow: 0 14px 44px rgba(74, 144, 226, 0.22), 0 2px 10px rgba(120, 90, 200, 0.08);
+    padding: 32px;
+    height: fit-content;
+  }
+  h1 {
+    font-size: 26px;
+    color: var(--blue-dark);
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .subtitle { color: var(--muted); font-size: 13px; margin-bottom: 24px; }
+  .input-row { display: flex; gap: 8px; margin-bottom: 20px; }
+  input[type="text"] {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 16px;
+    font-size: 15px;
+    border: 2px solid #e3ecf7;
+    border-radius: 12px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input[type="text"]:focus { border-color: var(--blue); }
+  select {
+    padding: 0 10px;
+    font-size: 14px;
+    font-family: inherit;
+    border: 2px solid #e3ecf7;
+    border-radius: 12px;
+    outline: none;
+    background: #fff;
+    color: var(--text);
+    cursor: pointer;
+  }
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    border-radius: 12px;
+    font-size: 14px;
+    transition: transform 0.1s, opacity 0.2s;
+  }
+  button:active { transform: scale(0.96); }
+  .add-btn {
+    background: var(--blue);
+    color: #fff;
+    padding: 0 20px;
+    font-weight: 600;
+  }
+  .add-btn:hover { background: var(--blue-dark); }
+  .stats {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #eef3f9;
+  }
+  .stats b { color: var(--blue-dark); font-size: 19px; margin-left: 3px; }
+  ul { list-style: none; }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 4px;
+    border-bottom: 1px solid #f2f6fb;
+  }
+  li input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--blue);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .priority-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .priority-dot.high { background: var(--high); }
+  .priority-dot.medium { background: var(--medium); }
+  .priority-dot.low { background: var(--low); }
+  li .task-text {
+    flex: 1;
+    min-width: 0;
+    font-size: 15px;
+    word-break: break-all;
+  }
+  li.done .task-text {
+    text-decoration: line-through;
+    color: var(--done);
+  }
+  .edit-input {
+    flex: 1;
+    min-width: 0;
+    font-size: 15px;
+    font-family: inherit;
+    padding: 4px 8px;
+    border: 2px solid var(--blue);
+    border-radius: 6px;
+    outline: none;
+  }
+  .edit-btn, .del-btn {
+    background: transparent;
+    font-size: 17px;
+    padding: 2px 6px;
+    opacity: 0.6;
+    flex-shrink: 0;
+  }
+  .edit-btn { color: var(--blue); }
+  .del-btn { color: var(--danger); }
+  .edit-btn:hover, .del-btn:hover { opacity: 1; }
+  .empty {
+    text-align: center;
+    color: var(--muted);
+    padding: 40px 0;
+    font-size: 14px;
+  }
+  .footer { display: flex; gap: 10px; margin-top: 18px; }
+  .footer button { flex: 1; padding: 10px; font-weight: 600; }
+  .clear-done { background: #f0f6ff; color: var(--blue-dark); }
+  .clear-done:hover { background: #e3ecf7; }
+  .clear-all { background: #fdecea; color: var(--danger); }
+  .clear-all:hover { background: #f9dada; }
+  @media (max-width: 480px) {
+    .app { padding: 22px 18px; }
+    h1 { font-size: 22px; }
+    .input-row { flex-wrap: wrap; }
+    .input-row input[type="text"] { flex-basis: 100%; }
+    .input-row select, .input-row .add-btn { flex: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>📝 我的待办清单</h1>
+  <p class="subtitle">把要做的事写下来，一件一件搞定</p>
+
+  <div class="input-row">
+    <input type="text" id="taskInput" placeholder="今天要做什么？">
+    <select id="prioritySelect" title="选择优先级">
+      <option value="high">🔴 高</option>
+      <option value="medium" selected>🟡 中</option>
+      <option value="low">🟢 低</option>
+    </select>
+    <button class="add-btn" id="addBtn">➕ 添加</button>
+  </div>
+
+  <div class="stats">
+    <span>全部 <b id="statAll">0</b></span>
+    <span>未完成 <b id="statActive">0</b></span>
+    <span>已完成 <b id="statDone">0</b></span>
+  </div>
+
+  <ul id="taskList"></ul>
+
+  <div class="footer">
+    <button class="clear-done" id="clearDoneBtn">清空已完成</button>
+    <button class="clear-all" id="clearAllBtn">全部清空</button>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'vibe-todo-v1';
+  const PRIORITY_LABEL = { high: '高', medium: '中', low: '低' };
+  let tasks = loadTasks();
+  let editingIndex = -1;
+
+  function loadTasks() {
+    try {
+      const data = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      return data.map(t => ({ text: t.text, done: t.done, priority: t.priority || 'medium' }));
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveTasks() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+  }
+
+  function render() {
+    const list = document.getElementById('taskList');
+    list.innerHTML = '';
+
+    if (tasks.length === 0) {
+      list.innerHTML = '<li class="empty">还没有任务，添加一个开始吧 ✨</li>';
+    } else {
+      const order = { high: 0, medium: 1, low: 2 };
+      const ordered = tasks
+        .map((task, index) => ({ task, index }))
+        .sort((a, b) => Number(a.task.done) - Number(b.task.done)
+          || order[a.task.priority] - order[b.task.priority]);
+      ordered.forEach(({ task, index }) => {
+        const li = document.createElement('li');
+        if (task.done) li.classList.add('done');
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = task.done;
+        checkbox.onchange = () => toggleTask(index);
+
+        const dot = document.createElement('span');
+        dot.className = 'priority-dot ' + task.priority;
+        dot.title = '优先级：' + PRIORITY_LABEL[task.priority];
+
+        if (editingIndex === index) {
+          const editInput = document.createElement('input');
+          editInput.type = 'text';
+          editInput.className = 'edit-input';
+          editInput.value = task.text;
+          editInput.onkeydown = (e) => {
+            if (e.key === 'Enter') saveEdit(editInput.value);
+            if (e.key === 'Escape') cancelEdit();
+          };
+          editInput.onblur = () => saveEdit(editInput.value);
+          li.appendChild(checkbox);
+          li.appendChild(dot);
+          li.appendChild(editInput);
+          setTimeout(() => { editInput.focus(); editInput.select(); }, 0);
+        } else {
+          const text = document.createElement('span');
+          text.className = 'task-text';
+          text.textContent = task.text;
+
+          const editBtn = document.createElement('button');
+          editBtn.className = 'edit-btn';
+          editBtn.textContent = '✏️';
+          editBtn.title = '编辑任务';
+          editBtn.onclick = () => startEdit(index);
+
+          const delBtn = document.createElement('button');
+          delBtn.className = 'del-btn';
+          delBtn.textContent = '🗑';
+          delBtn.title = '删除任务';
+          delBtn.onclick = () => {
+            if (confirm('确定要删除这条任务吗？')) deleteTask(index);
+          };
+
+          li.appendChild(checkbox);
+          li.appendChild(dot);
+          li.appendChild(text);
+          li.appendChild(editBtn);
+          li.appendChild(delBtn);
+        }
+        list.appendChild(li);
+      });
+    }
+
+    const doneCount = tasks.filter(t => t.done).length;
+    document.getElementById('statAll').textContent = tasks.length;
+    document.getElementById('statActive').textContent = tasks.length - doneCount;
+    document.getElementById('statDone').textContent = doneCount;
+  }
+
+  function addTask() {
+    const input = document.getElementById('taskInput');
+    const text = input.value.trim();
+    if (!text) return;
+    const priority = document.getElementById('prioritySelect').value;
+    tasks.push({ text: text, done: false, priority: priority });
+    input.value = '';
+    saveTasks();
+    render();
+  }
+
+  function toggleTask(index) {
+    tasks[index].done = !tasks[index].done;
+    saveTasks();
+    render();
+  }
+
+  function startEdit(index) {
+    editingIndex = index;
+    render();
+  }
+
+  function saveEdit(value) {
+    if (editingIndex === -1) return;
+    const text = value.trim();
+    if (text) tasks[editingIndex].text = text;
+    editingIndex = -1;
+    saveTasks();
+    render();
+  }
+
+  function cancelEdit() {
+    editingIndex = -1;
+    render();
+  }
+
+  function deleteTask(index) {
+    tasks.splice(index, 1);
+    saveTasks();
+    render();
+  }
+
+  function clearDone() {
+    tasks = tasks.filter(t => !t.done);
+    saveTasks();
+    render();
+  }
+
+  function clearAll() {
+    if (tasks.length === 0) return;
+    if (confirm('确定要清空全部任务吗？这个操作不能撤销。')) {
+      tasks = [];
+      saveTasks();
+      render();
+    }
+  }
+
+  document.getElementById('addBtn').onclick = addTask;
+  document.getElementById('taskInput').onkeydown = (e) => {
+    if (e.key === 'Enter') addTask();
+  };
+  document.getElementById('clearDoneBtn').onclick = clearDone;
+  document.getElementById('clearAllBtn').onclick = clearAll;
+
+  render();
+</script>
+</body>
+</html>
